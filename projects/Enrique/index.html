@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enrique</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{color-scheme:light}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#0f3734;color:#f8f5eb}
+.lock{min-height:100vh;min-height:100svh;display:grid;place-content:center;padding:24px;box-sizing:border-box}
+.lock form{width:min(360px,calc(100vw - 48px))}
+.lock h1{font-size:40px;line-height:1.1;margin:0 0 6px}
+.lock p{margin:0 0 22px;color:#c9d8cf}
+.lock label{display:block;font-weight:600;margin-bottom:6px}
+.lock input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border:0;border-radius:10px;background:#f8f5eb;color:#15302b}
+.lock button{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:10px;background:#cf4027;color:#fff;font:600 17px system-ui,sans-serif;cursor:pointer}
+.lock button:disabled{opacity:.7;cursor:progress}
+.lock :focus-visible{outline:3px solid #f0b557;outline-offset:2px}
+.lock output{display:block;min-height:1.5em;margin-top:12px;color:#ffc9bd}
+</style>
+</head>
+<body>
+<main class="lock">
+  <form id="unlock">
+    <h1>Enrique</h1>
+    <p>This project is private. Enter the password to open it.</p>
+    <input type="text" name="username" value="enrique" autocomplete="username" hidden>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required autofocus>
+    <button id="open">Open</button>
+    <output id="message" role="alert"></output>
+    <noscript><p>Turn on JavaScript to open this page.</p></noscript>
+  </form>
+</main>
+<script>
+// The password opens a key, and the key opens every file. Nothing here is secret.
+const CHUNK = 4 * 1024 * 1024 + 16;
+const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const utf8 = (text) => new TextEncoder().encode(text);
+
+async function openKey(password, stored) {
+  const base = await crypto.subtle.importKey("raw", utf8(password), "PBKDF2", false, ["deriveKey"]);
+  const wrapping = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt: bytes(stored.salt), iterations: stored.iterations },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const keys = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: bytes(stored.iv), additionalData: utf8("enrique-key") }, wrapping, bytes(stored.key));
+  return crypto.subtle.importKey("raw", keys.slice(0, 32), "AES-GCM", false, ["decrypt"]);
+}
+
+async function openFile(key, name, type, progress = () => {}) {
+  const response = await fetch(`${name}.bin`);
+  if (!response.ok) throw new Error(`Could not download the file (${response.status}).`);
+  const parts = [];
+  let received = 0;
+  for (const reader = response.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    progress(received += value.length);
+  }
+  const data = new Uint8Array(await new Blob(parts).arrayBuffer());
+  const prefix = data.slice(0, 8);
+  const total = Math.ceil((data.length - 8) / CHUNK);
+  const plain = [];
+  for (let i = 0; i < total; i++) {
+    const iv = new Uint8Array(12);
+    iv.set(prefix);
+    new DataView(iv.buffer).setUint32(8, i);
+    plain.push(await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv, additionalData: utf8(`${name}:${i}:${total}`) }, key,
+      data.subarray(8 + i * CHUNK, 8 + (i + 1) * CHUNK)));
+  }
+  return new Blob(plain, { type });
+}
+
+document.getElementById("unlock").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = document.getElementById("open");
+  const message = document.getElementById("message");
+  if (!window.crypto?.subtle) { message.textContent = "Open this page with https."; return; }
+  button.disabled = true;
+  button.textContent = "Opening";
+  message.textContent = "";
+  let key;
+  try {
+    const response = await fetch("key.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("download");
+    const stored = await response.json();
+    key = await openKey(document.getElementById("password").value.trim(), stored);
+    const packed = await openFile(key, stored.site, "application/gzip");
+    const site = JSON.parse(await new Response(packed.stream().pipeThrough(new DecompressionStream("gzip"))).text());
+    document.head.querySelector("style").textContent = site.css;
+    new Function("site", "openFile", site.js)(site, (name, progress) => {
+      const entry = site.files[name];
+      return openFile(key, entry.file, entry.type, (n) => progress?.(n / entry.size));
+    });
+  } catch (error) {
+    message.textContent = key ? "Something went wrong while opening the site. Reload and try again."
+      : error.name === "OperationError" ? "That password is not right." : "Could not download the site. Check your connection.";
+    button.disabled = false;
+    button.textContent = "Open";
+    if (key) console.error(error);
+  }
+});
+</script>
+</body>
+</html>
