@@ -50,8 +50,16 @@ async function openKey(password, stored) {
     base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
   const keys = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: bytes(stored.iv), additionalData: utf8("enrique-key") }, wrapping, bytes(stored.key));
-  return crypto.subtle.importKey("raw", keys.slice(0, 32), "AES-GCM", false, ["decrypt"]);
+  return crypto.subtle.importKey("raw", keys.slice(0, 32), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
+
+// Encrypts a short text, for the site to keep in the browser.
+const label = (iv) => ({ name: "AES-GCM", iv, additionalData: utf8("enrique-github") });
+async function seal(key, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return btoa(String.fromCharCode(...iv, ...new Uint8Array(await crypto.subtle.encrypt(label(iv), key, utf8(text)))));
+}
+const unseal = async (key, sealed) => new TextDecoder().decode(await crypto.subtle.decrypt(label(bytes(sealed).slice(0, 12)), key, bytes(sealed).slice(12)));
 
 async function openFile(key, name, type, progress = () => {}) {
   const response = await fetch(`${name}.bin`);
@@ -96,10 +104,11 @@ document.getElementById("unlock").addEventListener("submit", async (event) => {
     const packed = await openFile(key, stored.site, "application/gzip");
     const site = JSON.parse(await new Response(packed.stream().pipeThrough(new DecompressionStream("gzip"))).text());
     document.head.querySelector("style").textContent = site.css;
-    new Function("site", "openFile", site.js)(site, (name, progress) => {
+    const AsyncFunction = (async () => {}).constructor;
+    await new AsyncFunction("site", "openFile", "tools", site.js)(site, (name, progress) => {
       const entry = site.files[name];
       return openFile(key, entry.file, entry.type, (n) => progress?.(n / entry.size));
-    });
+    }, { seal: (text) => seal(key, text), unseal: (sealed) => unseal(key, sealed) });
   } catch (error) {
     message.textContent = key ? "Something went wrong while opening the site. Reload and try again."
       : error.name === "OperationError" ? "That password is not right." : "Could not download the site. Check your connection.";
