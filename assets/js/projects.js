@@ -7,13 +7,19 @@
 
 	function item(folder) {
 		return fetch(folder + '/meta.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (meta) {
-			var a = document.createElement('a'), text = document.createElement('span'), name = document.createElement('b'), about = document.createElement('small');
-			a.className = 'item';
+			var a = document.createElement('a'), name = document.createElement('h2'), about = document.createElement('p'), tags = document.createElement('div'), arrow = document.createElement('span');
+			a.className = 'project-card';
 			a.href = folder + '/';
 			name.textContent = meta.name || folder.replace(/[-_]/g, ' ');
 			about.textContent = meta.description || '';
-			text.append(name, about);
-			a.append(text);
+			tags.className = 'tags';
+			(meta.tags || []).forEach(function (t) {
+				var tag = document.createElement('span');
+				tag.className = 'tag'; tag.textContent = t;
+				tags.append(tag);
+			});
+			arrow.className = 'card-arrow'; arrow.textContent = '→';
+			a.append(name, about, tags, arrow);
 			return a;
 		});
 	}
@@ -26,7 +32,8 @@
 	}).catch(function () { return known; }).then(function (folders) {
 		return Promise.all(folders.map(item));
 	}).then(function (items) {
-		var list = document.getElementById('list');
-		list.replaceChildren.apply(list, items);
+		var grid = document.getElementById('grid');
+		grid.replaceChildren.apply(grid, items);
+		document.getElementById('status').textContent = items.length + ' projects';
 	});
 })();

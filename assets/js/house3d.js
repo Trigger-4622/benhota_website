@@ -92,8 +92,8 @@
 		model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
 		scene = new THREE.Scene();
-		scene.background = new THREE.Color(0x14100e);
-		scene.add(model, new THREE.HemisphereLight(0xfff3e2, 0x6a5a4d, .5));
+		scene.background = new THREE.Color(0x0d0d14);
+		scene.add(model, new THREE.HemisphereLight(0xfff3e2, 0x4a4a6a, .5));
 		var sun = new THREE.DirectionalLight(0xfff4e6, .6);
 		sun.position.set(10, 16, 8);
 		sun.castShadow = true;
@@ -102,7 +102,7 @@
 		['left', 'bottom'].forEach(function (k) { sun.shadow.camera[k] = -14; });
 		['right', 'top'].forEach(function (k) { sun.shadow.camera[k] = 14; });
 		scene.add(sun);
-		var ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 1 }));
+		var ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ color: 0x0a0a16, roughness: 1 }));
 		ground.rotation.x = -Math.PI / 2; ground.position.y = -.03; ground.receiveShadow = true;
 		scene.add(ground);
 
@@ -170,14 +170,14 @@
 			for (var f of ['OrbitControls', 'DRACOLoader', 'GLTFLoader', 'OBJLoader', 'MTLLoader']) await BH.loadScript(LIB + f + '.js');
 			await breathe();
 			var model = await readModel(plain);
-			$('house-gate').hidden = true;
+			$('house-gate-card').hidden = true;
 			$('house-view').hidden = false;
 			build(model);
 			file = null;
 			run();
 		} catch (error) {
 			console.error(error);
-			$('house-gate').hidden = false;
+			$('house-gate-card').hidden = false;
 			$('house-view').hidden = true;
 			$('house-err').textContent = error instanceof TypeError ? 'The download didn\'t finish. Check your connection and try again.'
 				: opened ? 'The password is right, but this device couldn\'t show the model. ' + error.message : error.message;

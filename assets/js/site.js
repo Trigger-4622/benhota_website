@@ -48,7 +48,7 @@
 	window.BH = { $: $, store: store, out: out, stats: stats, loadScript: loadScript };
 
 	// ── Panels ──
-	var order = ['printer', 'radiation', 'home', 'weather', 'todos', 'notes', 'house', 'network', 'about'];
+	var order = ['home', 'printer', 'radiation', 'network', 'notes', 'todos', 'weather', 'house', 'about'];
 	// Links to the old page's sections keep working.
 	var oldNames = { 'Home_Assistant': 'home', '3D_Printer': 'printer', 'house3d': 'house' };
 
@@ -72,16 +72,16 @@
 
 	// ── Search ──
 	var commands = [
-		['3D printer', '1', 'printer bambu p2s מדפסת'], ['Radiation', '2', 'geiger radmon קרינה'], ['Home Assistant', '3', 'lights בית חכם'],
-		['Weather', '4', 'forecast מזג אוויר'], ['To-do list', '5', 'tasks משימות'], ['Notes', '6', 'הערות'],
-		['Our house in 3D', '7', 'model בית'], ['Connection', '8', 'network sign out status'], ['About', '9', 'shortcuts']
-	].map(function (c, i) { return { label: c[0], key: c[1], words: c[2], run: function () { openPanel(order[i]); } }; });
-	commands.push({ label: 'Projects', key: '', words: 'enrique garmin פרויקטים', run: function () { location.href = 'projects/'; } });
-	commands.push({ label: 'Light or dark', key: '', words: 'theme mode', run: switchTheme });
+		['🏠', 'Home Assistant', 'lights בית חכם'], ['🖨️', '3D Printer', 'bambu p2s מדפסת'], ['☢️', 'Radiation', 'geiger radmon קרינה'],
+		['🌐', 'Network', 'sign out status רשת'], ['📝', 'Notes', 'הערות'], ['✅', 'Todo List', 'tasks משימות'],
+		['🌤️', 'Weather', 'forecast מזג אוויר'], ['🏡', '3D House', 'model בית'], ['ℹ️', 'About', '']
+	].map(function (c, i) { return { icon: c[0], label: c[1], words: c[2], key: String(i + 1), run: function () { openPanel(order[i]); } }; });
+	commands.push({ icon: '📂', label: 'Projects', key: '', words: 'enrique garmin פרויקטים', run: function () { location.href = '/projects/'; } });
+	commands.push({ icon: '🌙', label: 'Toggle Theme', key: '', words: 'light dark', run: switchTheme });
 
 	var picked = 0;
 	function mark() {
-		Array.prototype.forEach.call($('results').children, function (b, i) { b.classList.toggle('on', i === picked); });
+		Array.prototype.forEach.call($('results').children, function (b, i) { b.classList.toggle('active', i === picked); });
 	}
 	function showResults() {
 		var q = $('search-input').value.trim().toLowerCase();
@@ -90,8 +90,12 @@
 			return (c.label + ' ' + c.words).toLowerCase().indexOf(q) >= 0;
 		}).map(function (c) {
 			var b = document.createElement('button'), key = document.createElement('span');
-			b.textContent = c.label; key.textContent = c.key; key.className = 'soft';
-			b.appendChild(key);
+			var icon = document.createElement('span'), label = document.createElement('span');
+			b.className = 'cmd-item';
+			icon.className = 'cmd-item-icon'; icon.textContent = c.icon;
+			label.className = 'cmd-item-label'; label.textContent = c.label;
+			key.className = 'cmd-item-kbd'; key.textContent = c.key; key.hidden = !c.key;
+			b.append(icon, label, key);
 			b.addEventListener('click', function () { $('search').close(); c.run(); });
 			return b;
 		}));
@@ -103,7 +107,6 @@
 		showResults();
 		$('search').showModal();
 	}
-	$('search-btn').addEventListener('click', openSearch);
 	$('search-input').addEventListener('input', showResults);
 	$('search-input').addEventListener('keydown', function (e) {
 		var n = $('results').children.length;
@@ -122,43 +125,70 @@
 	});
 
 	// ── Theme ──
+	function themeIcon() { $('theme-btn').textContent = document.documentElement.dataset.theme === 'light' ? '☀️' : '🌙'; }
 	function switchTheme() {
 		var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
 		document.documentElement.dataset.theme = next;
 		store.set('benhota_theme', next);
+		themeIcon();
 	}
 	$('theme-btn').addEventListener('click', switchTheme);
-	$('theme-btn-2').addEventListener('click', switchTheme);
+	themeIcon();
 
-	// ── Clock and greeting ──
+	// ── Date and greeting ──
 	function tick() {
 		var now = new Date(), h = now.getHours();
-		$('greeting').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
-		$('date').textContent = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · ' +
-			now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+		$('date').textContent = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '  ·  ' +
+			now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '  ·  ' + now.toLocaleDateString('he-IL');
+		$('greeting').textContent = h < 6 ? 'Late night — the servers never sleep.' : h < 12 ? 'Good morning!' : h < 17 ? 'Good afternoon.' :
+			h < 21 ? 'Good evening! Welcome back home.' : 'Good night — quick check before bed?';
 	}
 	tick();
 	setInterval(tick, 10000);
 
-	// ── Visits and quote ──
+	// ── Typing animation ──
+	(function () {
+		var text = 'Your home services — all in one place.', el = $('subtitle'), i = 0;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+		setTimeout(function type() {
+			if (i > text.length) { el.textContent = text; return; }
+			el.innerHTML = text.slice(0, i++) + '<span class="typing-cursor">|</span>';
+			setTimeout(type, 40);
+		}, 500);
+	})();
+
+	// ── Visits, session and quote ──
 	var visits = (parseInt(store.get('benhota_visit_count'), 10) || 0) + 1;
 	var last = parseInt(store.get('benhota_last_visit'), 10);
 	store.set('benhota_visit_count', visits);
 	store.set('benhota_last_visit', Date.now());
-	$('visits').textContent = 'Visits from this device: ' + visits + (last ? '. Last one: ' + new Date(last).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '.';
+	$('visit-count').textContent = visits;
+	if (last) $('last-visit').textContent = new Date(last).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+	$('footer-year').textContent = new Date().getFullYear();
+
+	var arrived = Date.now();
+	setInterval(function () {
+		var s = Math.floor((Date.now() - arrived) / 1000);
+		$('session-timer').textContent = (s >= 60 ? Math.floor(s / 60) + 'm ' : '') + s % 60 + 's';
+	}, 1000);
 
 	var quotes = [
-		['The best way to predict the future is to invent it.', 'Alan Kay'],
-		['Talk is cheap. Show me the code.', 'Linus Torvalds'],
-		['First, solve the problem. Then, write the code.', 'John Johnson'],
-		['Any sufficiently advanced technology is indistinguishable from magic.', 'Arthur C. Clarke'],
-		['Home is not a place, it\'s a feeling.', 'Cecelia Ahern'],
-		['Make it work, make it right, make it fast.', 'Kent Beck'],
-		['The home should be the treasure chest of living.', 'Le Corbusier']
+		'"The best way to predict the future is to invent it." — Alan Kay',
+		'"Simplicity is the ultimate sophistication." — Leonardo da Vinci',
+		'"Talk is cheap. Show me the code." — Linus Torvalds',
+		'"First, solve the problem. Then, write the code." — John Johnson',
+		'"Any sufficiently advanced technology is indistinguishable from magic." — Arthur C. Clarke',
+		'"The only way to do great work is to love what you do." — Steve Jobs',
+		'"In the middle of difficulty lies opportunity." — Albert Einstein',
+		'"It does not matter how slowly you go as long as you do not stop." — Confucius',
+		'"Home is not a place, it\'s a feeling." — Cecelia Ahern',
+		'"The secret of getting ahead is getting started." — Mark Twain',
+		'"Automation is cost cutting by tightening the corners." — Haresh Sippy',
+		'"Make it work, make it right, make it fast." — Kent Beck',
+		'"The home should be the treasure chest of living." — Le Corbusier'
 	];
-	var today = quotes[Math.floor(Date.now() / 86400000) % quotes.length];
-	$('quote').textContent = today[0];
-	$('quote-by').textContent = today[1];
+	var now = new Date();
+	$('quote').textContent = quotes[Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000) % quotes.length];
 
 	// ── Weather (Open-Meteo, no key needed) ──
 	var codes = {
@@ -181,7 +211,8 @@
 			var c = d.current, now = codes[c.weather_code] || ['', ''];
 			out('w-place', place.name);
 			out('w-temp', Math.round(c.temperature_2m) + '°');
-			out('w-desc', now[0] + ' ' + now[1]);
+			out('w-icon', now[0] || '🌡️');
+			out('w-desc', now[1]);
 			stats($('w-stats'), [['Feels like', Math.round(c.apparent_temperature) + '°'], ['Humidity', c.relative_humidity_2m + '%'], ['Wind', Math.round(c.wind_speed_10m) + ' km/h']]);
 			$('w-days').replaceChildren.apply($('w-days'), d.daily.time.map(function (day, i) {
 				var el = document.createElement('div'), name = document.createElement('small'), icon = document.createElement('span'), temp = document.createElement('div'), rain = document.createElement('small');
@@ -218,15 +249,17 @@
 	function saveTodos(list) { store.set('benhota_todos', JSON.stringify(list)); drawTodos(); }
 	function drawTodos() {
 		var list = todos(), left = list.filter(function (t) { return !t.done; }).length;
-		out('t-count', list.length === 0 ? 'Nothing to do' : left === 0 ? 'All done' : left === 1 ? '1 thing to do' : left + ' things to do');
+		out('t-count', list.length === 0 ? '0 tasks' : left + ' pending / ' + list.length + ' total');
+		$('todo-empty').hidden = list.length > 0;
 		$('todo-list').replaceChildren.apply($('todo-list'), list.map(function (t, i) {
 			var li = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), text = document.createElement('span'), del = document.createElement('button');
 			box.type = 'checkbox'; box.checked = t.done;
 			box.addEventListener('change', function () { var l = todos(); l[i].done = box.checked; saveTodos(l); });
-			text.textContent = t.text; text.dir = 'auto'; if (t.done) text.className = 'done';
+			text.textContent = t.text; text.dir = 'auto'; text.className = 'todo-text';
+			li.className = 'todo-item' + (t.done ? ' done' : '');
 			label.append(box, text);
-			del.className = 'icon-btn'; del.setAttribute('aria-label', 'Delete ' + t.text);
-			del.innerHTML = '<svg><use href="#i-close"/></svg>';
+			del.className = 'todo-delete'; del.setAttribute('aria-label', 'Delete ' + t.text);
+			del.textContent = '✕';
 			del.addEventListener('click', function () { var l = todos(); l.splice(i, 1); saveTodos(l); });
 			li.append(label, del);
 			return li;
@@ -247,7 +280,7 @@
 	$('note').value = store.get('benhota_notepad') || '';
 	function saveNote() {
 		clearTimeout(noteTimer);
-		$('note-status').textContent = store.set('benhota_notepad', $('note').value) ? 'Saved on this device.' : 'This browser won\'t let the page save. Copy your note somewhere else.';
+		$('note-status').textContent = store.set('benhota_notepad', $('note').value) ? 'Saved ✓' : 'This browser won\'t let the page save. Copy your note somewhere else.';
 	}
 	$('note').addEventListener('input', function () { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 400); });
 	$('notes').addEventListener('close', saveNote);

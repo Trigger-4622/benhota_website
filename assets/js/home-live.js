@@ -6,7 +6,7 @@
 	var TOKENS = 'benhota_ha_tokens';
 	var states = {}, conn = null, auth = null, dose = null, history = null, historyFor = null, drawTimer = null, retryTimer = null;
 
-	$('h-link').href = HASS;
+	document.querySelectorAll('.h-link').forEach(function (a) { a.href = HASS; });
 	$('p-link').href = HASS + cfg.printerDashboard;
 	$('r-limits').textContent = 'Normal is usually around 0.1 µSv/h. Home Assistant sends an alert above ' + cfg.radiation.elevated + '.';
 	if (cfg.radmonUser) {
@@ -173,10 +173,10 @@
 		var src = showJob && image && val('image.' + base + 'cover_image') && image.attributes.entity_picture ? HASS + image.attributes.entity_picture : '';
 		if (thumb.dataset.src !== src) {
 			thumb.dataset.src = src;
-			var icon = function () { thumb.innerHTML = '<svg class="ico"><use href="#i-cube"/></svg>'; };
+			var icon = function () { thumb.textContent = '🖨️'; };
 			if (src) {
-				var img = new Image(92, 92);
-				img.className = 'thumb'; img.alt = 'Preview of ' + job; img.onerror = icon;
+				var img = new Image();
+				img.alt = 'Preview of ' + job; img.onerror = icon;
 				img.src = src;
 				thumb.replaceChildren(img);
 			} else icon();
@@ -302,6 +302,7 @@
 		];
 		BH.stats($('h-stats'), facts);
 		$('h-stats').hidden = false;
+		$('h-about').hidden = true;
 		$('h-facts').replaceChildren.apply($('h-facts'), facts.filter(function (f) { return f[1]; }).map(function (f) {
 			var el = document.createElement('span'), b = document.createElement('b');
 			b.textContent = f[1];

@@ -4,217 +4,305 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://home.benhota.xyz; connect-src 'self' blob: data: https://home.benhota.xyz wss://home.benhota.xyz https://api.open-meteo.com; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-	<title>Ben Hota · בן חוטה</title>
+	<title>Ben Hota — Home Dashboard</title>
 	<meta name="description" content="The Ben Hota family home page.">
-	<meta name="theme-color" content="#1b1512">
+	<meta name="theme-color" content="#0a0a0f">
 	<link rel="icon" type="image/png" href="images/favicon.png">
 	<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 	<link rel="manifest" href="manifest.webmanifest">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500&family=Heebo:wght@400;500;600&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 	<link rel="stylesheet" href="assets/css/site.css">
 	<script src="assets/js/theme.js"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-	<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
-	<symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 7l6 1.5M12 12h8.3M12 17l6-1.5"/></symbol>
-	<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-	<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
-	<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8 6M4 16l1.5 1.5L8 15M11.5 7H20M11.5 16H20"/></symbol>
-	<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8.5 8.5h7M8.5 12h5"/></symbol>
-	<symbol id="i-house" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol>
-	<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6h6l2 2.5h9V19h-17z"/></symbol>
-	<symbol id="i-net" viewBox="0 0 24 24"><path d="M3.5 9.5a13 13 0 0 1 17 0M6.5 13a8.5 8.5 0 0 1 11 0M9.5 16.4a4 4 0 0 1 5 0M12 20h.01"/></symbol>
-	<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
-</svg>
+<div class="bg-gradient"></div>
+<canvas id="particle-canvas"></canvas>
+<div class="cursor-glow" id="cursor-glow"></div>
 
-<div class="wrap">
-	<header class="top">
-		<img class="crest" src="images/crest-192.webp" width="72" height="72" alt="Ben Hota family crest">
-		<div>
-			<h1><span>Ben Hota</span> <span class="he" lang="he">בן חוטה</span></h1>
-			<p id="greeting"></p>
-			<p class="num" id="date"></p>
-		</div>
-		<div class="tools">
-			<button class="icon-btn" id="search-btn" aria-label="Search the page" title="Search (Ctrl+K)"><svg><use href="#i-search"/></svg></button>
-			<button class="icon-btn" id="theme-btn" aria-label="Switch between light and dark" title="Light or dark"><svg><use href="#i-theme"/></svg></button>
-		</div>
+<button class="theme-toggle" id="theme-btn" aria-label="Switch between light and dark" title="Toggle light/dark mode">🌙</button>
+<div class="kbd-hint"><span class="kbd">1</span>-<span class="kbd">9</span> quick nav &bull; <span class="kbd">Ctrl+K</span> search &bull; <span class="kbd">Esc</span> close</div>
+
+<div class="site-wrapper">
+	<header class="site-header">
+		<div class="logo-mark">🏠</div>
+		<h1 class="site-title">Ben Hota</h1>
+		<div class="visit-badge">👁️ Visit #<span class="visit-count" id="visit-count">1</span></div>
+		<p class="site-date" id="date"></p>
+		<p class="site-subtitle" id="subtitle"></p>
+		<p class="site-greeting" id="greeting"></p>
+		<p class="daily-quote" id="quote"></p>
 	</header>
 
-	<main>
-		<div class="strip alarm" id="oref" role="alert" hidden></div>
-		<div class="strip" id="connect">
-			<p id="connect-text"></p>
-			<button class="btn main" id="connect-btn">Sign in</button>
+	<nav class="main-nav">
+		<button class="nav-btn" data-panel="home"><span class="nav-icon">🏠</span> Home Assistant</button>
+		<button class="nav-btn" data-panel="printer"><span class="nav-icon">🖨️</span> 3D Printer</button>
+		<button class="nav-btn" data-panel="radiation"><span class="nav-icon">☢️</span> Radiation</button>
+		<button class="nav-btn" data-panel="network"><span class="nav-icon">🌐</span> Network</button>
+		<button class="nav-btn" data-panel="notes"><span class="nav-icon">📝</span> Notes</button>
+		<button class="nav-btn" data-panel="todos"><span class="nav-icon">✅</span> Todos</button>
+		<button class="nav-btn" data-panel="house"><span class="nav-icon">🏡</span> 3D House</button>
+		<a class="nav-btn" href="/projects/"><span class="nav-icon">📂</span> Projects</a>
+		<button class="nav-btn" data-panel="about"><span class="nav-icon">ℹ️</span> About</button>
+	</nav>
+
+	<div class="strip alarm" id="oref" role="alert" hidden></div>
+
+	<div class="weather-bar">
+		<span class="wb-icon" data-out="w-icon">🌤️</span>
+		<button class="open wb-temp" data-panel="weather" aria-label="Weather"><span data-out="w-temp">--°</span></button>
+		<span class="wb-desc" data-out="w-desc">Fetching...</span>
+		<span class="wb-location" data-out="w-place"></span>
+	</div>
+
+	<div class="strip" id="connect">
+		<p id="connect-text"></p>
+		<button class="action-btn primary" id="connect-btn">Sign in</button>
+	</div>
+
+	<main class="dashboard-wrapper">
+		<div class="section-label">Featured Services</div>
+		<div class="hero-grid">
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon ha">🏠</div>
+					<div class="tile-info"><h3><button class="open" data-panel="home">Home Assistant</button></h3><p>Smart home control center</p></div>
+				</div>
+				<span class="state is-idle" data-out="ha-state">Checking</span>
+				<div class="tile-line facts num" id="h-facts"></div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon printer" id="p-thumb">🖨️</div>
+					<div class="tile-info"><h3><button class="open" data-panel="printer">3D Printer</button></h3><p data-out="p-name">Bambu Lab P2S</p></div>
+				</div>
+				<span class="state is-idle" data-out="p-state" hidden></span>
+				<div class="bar" id="p-bar" hidden><i></i></div>
+				<div class="tile-line num" data-out="p-sub">With the AMS 2 Pro</div>
+				<div class="tile-line mini num" id="p-mini" hidden><span data-out="p-temps"></span><div class="dots" id="p-dots"></div></div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+
+			<div class="dash-tile tile-wide">
+				<div class="rad-row">
+					<div>
+						<div class="tile-header">
+							<div class="tile-icon radiation">☢️</div>
+							<div class="tile-info"><h3><button class="open" data-panel="radiation">Radiation</button></h3><p data-out="r-sub">Live from our Geiger counter</p></div>
+						</div>
+					</div>
+					<div id="r-big" hidden><p class="big num"><span data-out="r-value"></span> <small>µSv/h</small></p><span class="state is-idle" data-out="r-state" hidden></span></div>
+					<div class="grow" id="r-spark"></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
 		</div>
 
-		<section aria-labelledby="s-now">
-			<h2 class="sec" id="s-now">Right now<span class="he" lang="he">עכשיו בבית</span></h2>
-			<div class="live">
-				<article class="card printer">
-					<div class="head"><h3><button class="open" data-panel="printer">3D printer</button></h3><span class="state is-idle" data-out="p-state" hidden></span></div>
-					<div class="job">
-						<div class="thumb" id="p-thumb"><svg class="ico"><use href="#i-cube"/></svg></div>
-						<div class="name" data-out="p-name">Bambu Lab P2S</div>
-						<div class="bar" id="p-bar" hidden><i></i></div>
-						<div class="facts num" data-out="p-sub">With the AMS 2 Pro. Sign in to see what it's printing.</div>
-					</div>
-					<div class="mini num" id="p-mini" hidden><div class="facts" data-out="p-temps"></div><div class="dots" id="p-dots"></div></div>
-				</article>
+		<a class="projects-banner" href="/projects/">
+			<div class="tile-icon projects">📂</div>
+			<div class="banner-info"><h3>Projects</h3><p>Browse all projects &amp; experiments</p></div>
+			<span class="tile-arrow">&rarr;</span>
+		</a>
 
-				<article class="card rad">
-					<div class="head"><h3><button class="open" data-panel="radiation">Radiation</button></h3><span class="state is-idle" data-out="r-state" hidden></span></div>
-					<p class="big num" id="r-big" hidden><span data-out="r-value"></span> <small>µSv/h</small></p>
-					<p class="soft" data-out="r-sub">Sign in to see the reading from our Geiger counter.</p>
-					<div id="r-spark"></div>
-				</article>
-
-				<article class="card home">
-					<div class="head"><h3><button class="open" data-panel="home">Home Assistant</button></h3><span class="state is-idle" data-out="ha-state">Checking</span></div>
-					<div class="facts num" id="h-facts">Lights, climate, cameras and automations.</div>
-				</article>
-
-				<article class="card wx">
-					<div class="head"><h3><button class="open" data-panel="weather">Weather</button></h3><span class="soft" data-out="w-place"></span></div>
-					<p class="num"><span class="big" data-out="w-temp">–</span> <span class="soft" data-out="w-desc">Loading</span></p>
-				</article>
+		<div class="section-label">Tools &amp; Utilities</div>
+		<div class="secondary-grid">
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon network">🌐</div>
+					<div class="tile-info"><h3><button class="open" data-panel="network">Network</button></h3><p>Service health</p></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
 			</div>
-		</section>
-
-		<section aria-labelledby="s-more">
-			<h2 class="sec" id="s-more">Everything else<span class="he" lang="he">עוד</span></h2>
-			<nav class="list">
-				<button class="item" data-panel="todos"><svg class="ico"><use href="#i-check"/></svg><span><b>To-do list</b><small data-out="t-count"></small></span></button>
-				<button class="item" data-panel="notes"><svg class="ico"><use href="#i-note"/></svg><span><b>Notes</b><small>Kept on this device</small></span></button>
-				<button class="item" data-panel="house"><svg class="ico"><use href="#i-house"/></svg><span><b>Our house in 3D</b><small>Needs the password</small></span></button>
-				<a class="item" href="projects/"><svg class="ico"><use href="#i-folder"/></svg><span><b>Projects</b><small>Things we've built</small></span></a>
-				<button class="item" data-panel="network"><svg class="ico"><use href="#i-net"/></svg><span><b>Connection</b><small>What's working, and who's signed in here</small></span></button>
-				<button class="item" data-panel="about"><svg class="ico"><use href="#i-info"/></svg><span><b>About</b><small>This page and its shortcuts</small></span></button>
-			</nav>
-		</section>
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon notes">📝</div>
+					<div class="tile-info"><h3><button class="open" data-panel="notes">Notes</button></h3><p>Quick notepad</p></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon todo">✅</div>
+					<div class="tile-info"><h3><button class="open" data-panel="todos">Todos</button></h3><p data-out="t-count"></p></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon house3d">🏡</div>
+					<div class="tile-info"><h3><button class="open" data-panel="house">3D House</button></h3><p>🔒 Protected</p></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+			<div class="dash-tile">
+				<div class="tile-header">
+					<div class="tile-icon about">ℹ️</div>
+					<div class="tile-info"><h3><button class="open" data-panel="about">About</button></h3><p>The Ben Hota family</p></div>
+				</div>
+				<span class="tile-arrow">&rarr;</span>
+			</div>
+		</div>
 	</main>
 
-	<footer><q id="quote"></q><span id="quote-by"></span></footer>
+	<footer class="site-footer">
+		<img class="footer-logo" src="images/crest-192.webp" width="80" height="80" alt="Ben Hota family crest">
+		<p class="footer-text"><span id="footer-year"></span> &copy; Ben Hota &bull; Last visited: <span id="last-visit">Never</span></p>
+	</footer>
 </div>
 
-<dialog id="printer" aria-labelledby="d-printer">
-	<header><h2 id="d-printer">Bambu Lab P2S</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<p class="soft" id="p-off">Sign in to Home Assistant on the home page to see the current print, temperatures and filament.</p>
-		<div id="p-live" hidden style="display:contents">
-			<div class="head"><span class="state is-idle" data-out="p-state"></span><span class="soft num" data-out="p-end"></span></div>
-			<p class="is-bad" id="p-error" hidden>The printer is reporting a problem. Check its screen or Bambu Handy.</p>
-			<div class="stats num" id="p-stats"></div>
-			<div id="p-ams" hidden><h3 style="margin-bottom:.6rem">Filament</h3><div class="trays" id="p-trays"></div></div>
-		</div>
-		<div class="row"><a class="btn main" id="p-link" target="_blank" rel="noopener">Open the printer page</a></div>
-	</div>
-</dialog>
-
-<dialog id="radiation" aria-labelledby="d-rad">
-	<header><h2 id="d-rad">Radiation · <span lang="he">קרינה</span></h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<p class="soft" id="r-off">Sign in to Home Assistant on the home page to see the live reading and the last 24 hours.</p>
-		<div id="r-live" hidden style="display:contents">
-			<div class="head"><p class="big num"><span data-out="r-value"></span> <small>µSv/h</small></p><span class="state is-idle" data-out="r-state"></span></div>
-			<div class="stats num" id="r-stats"></div>
-			<div class="chart" id="r-chart"></div>
-		</div>
-		<p class="soft" id="r-limits"></p>
-		<div class="row" id="r-links" hidden><a class="btn" id="r-radmon" target="_blank" rel="noopener">Our station on radmon.org</a></div>
-	</div>
-</dialog>
-
 <dialog id="home" aria-labelledby="d-home">
-	<header><h2 id="d-home">Home Assistant</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<p><span class="state is-idle" data-out="ha-state">Checking</span></p>
-		<p class="soft" data-out="ha-why"></p>
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-home">Home Assistant</h2>
+	<a class="panel-hero h-link" target="_blank" rel="noopener"><img src="images/home_assistant.png" alt="Home Assistant" width="854" height="531" loading="lazy"></a>
+	<div class="dash-card">
+		<span class="state is-idle" data-out="ha-state">Checking</span>
+		<p class="response-time" data-out="ha-why" style="margin-top:0.5rem"></p>
+		<ul class="feature-list" id="h-about">
+			<li>Smart lighting &amp; climate control</li>
+			<li>Device automation &amp; scenes</li>
+			<li>Energy monitoring dashboard</li>
+			<li>Security camera feeds</li>
+		</ul>
 		<div class="stats num" id="h-stats" hidden></div>
-		<div class="row"><a class="btn main" id="h-link" target="_blank" rel="noopener">Open Home Assistant</a></div>
 	</div>
+	<div class="actions-row"><a class="action-btn primary h-link" target="_blank" rel="noopener">Open Dashboard</a></div>
 </dialog>
-
-<dialog id="weather" aria-labelledby="d-wx">
-	<header><h2 id="d-wx">Weather</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<div class="head"><p class="num"><span class="big" data-out="w-temp">–</span> <span data-out="w-desc"></span></p><span class="soft" data-out="w-place"></span></div>
-		<div class="stats num" id="w-stats"></div>
-		<div class="days num" id="w-days"></div>
-		<div class="row"><button class="btn" id="w-locate">Use my location</button></div>
-		<p class="soft">Forecast from Open-Meteo.</p>
+<dialog id="printer" aria-labelledby="d-printer">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-printer">Bambu Lab P2S</h2>
+	<div class="dash-card" id="p-off">
+		<p>Sign in on the home page to see the current print, live.</p>
+		<ul class="feature-list">
+			<li>Print progress and time left</li>
+			<li>Nozzle, bed and chamber temperatures</li>
+			<li>Filament in the AMS 2 Pro</li>
+		</ul>
 	</div>
-</dialog>
-
-<dialog id="todos" aria-labelledby="d-todos">
-	<header><h2 id="d-todos">To-do list</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<div class="field"><input type="text" id="todo-input" aria-label="New task" placeholder="Add a task" dir="auto" enterkeyhint="done"><button class="btn main" id="todo-add">Add</button></div>
-		<ul class="todos" id="todo-list"></ul>
-		<p class="soft">Tasks are kept on this device only.</p>
-	</div>
-</dialog>
-
-<dialog id="notes" aria-labelledby="d-notes">
-	<header><h2 id="d-notes">Notes</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<textarea id="note" aria-label="Notes" placeholder="Write anything" dir="auto"></textarea>
-		<p class="soft" id="note-status" role="status">Saved on this device as you type.</p>
-	</div>
-</dialog>
-
-<dialog id="house" class="wide" aria-labelledby="d-house">
-	<header><h2 id="d-house">Our house in 3D</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<form id="house-gate" class="in" style="padding:0">
-			<p>The model is encrypted, and your password opens it on this device. It's a 24 MB download.</p>
-			<div class="field"><input type="password" id="house-pw" aria-label="Password" placeholder="Password" autocomplete="off"><button class="btn main" id="house-open">Open</button></div>
-			<p class="err" id="house-err" role="alert"></p>
-		</form>
-		<div class="loading" id="house-loading" hidden><p id="house-status" role="status"></p><div class="bar"><i id="house-bar"></i></div></div>
-		<div id="house-view" hidden>
-			<div id="viewer"></div>
-			<div class="row" style="margin-top:.8rem"><button class="btn" data-view="corner">Corner view</button><button class="btn" data-view="top">From above</button><button class="btn" id="house-full">Full screen</button></div>
-			<p class="soft" style="margin-top:.8rem">Drag to turn, pinch or scroll to zoom, and move with two fingers or the right mouse button.</p>
+	<div id="p-live" hidden>
+		<div class="dash-card">
+			<div class="split"><span class="state is-idle" data-out="p-state"></span><span class="response-time" data-out="p-end"></span></div>
+			<p id="p-error" hidden>⚠️ The printer is reporting a problem. Check its screen or Bambu Handy.</p>
+			<div class="stats num" id="p-stats"></div>
+		</div>
+		<div class="dash-card" id="p-ams" hidden>
+			<div class="dash-card-header"><strong>Filament</strong></div>
+			<div class="trays" id="p-trays"></div>
 		</div>
 	</div>
+	<div class="actions-row"><a class="action-btn primary" id="p-link" target="_blank" rel="noopener">Open Printer Page</a></div>
 </dialog>
-
-<dialog id="network" aria-labelledby="d-net">
-	<header><h2 id="d-net">Connection</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
+<dialog id="radiation" aria-labelledby="d-radiation">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-radiation">☢️ Radiation</h2>
+	<div class="dash-card" id="r-off"><p>Sign in on the home page to see the live reading and the last 24 hours.</p></div>
+	<div id="r-live" hidden>
+		<div class="dash-card">
+			<div class="split"><p class="big num" style="margin:0;color:inherit;font-size:2rem"><span data-out="r-value"></span> <small>µSv/h</small></p><span class="state is-idle" data-out="r-state"></span></div>
+			<div class="stats num" id="r-stats"></div>
+		</div>
+		<div class="dash-card chart" id="r-chart"></div>
+	</div>
+	<p class="note" id="r-limits"></p>
+	<div class="actions-row" id="r-links" hidden><a class="action-btn" id="r-radmon" target="_blank" rel="noopener">Our station on radmon.org</a></div>
+</dialog>
+<dialog id="network" aria-labelledby="d-network">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-network">Network</h2>
+	<div class="dash-card">
+		<div class="dash-card-header"><strong>Service Health</strong></div>
 		<div class="stats">
-			<div><span>Home Assistant</span><b data-out="ha-state">Checking</b></div>
+			<div><span>home.benhota.xyz</span><b data-out="ha-state">Checking</b></div>
 			<div><span>Response time</span><b class="num" data-out="ha-ms">–</b></div>
 			<div><span>Live data here</span><b data-out="live-state">Off</b></div>
 		</div>
-		<p class="soft" data-out="ha-why"></p>
-		<div class="row"><button class="btn" id="recheck">Check again</button><button class="btn" id="signout" hidden>Sign out on this device</button></div>
+		<p data-out="ha-why" style="margin-top:0.75rem"></p>
+		<div class="actions-row"><button class="action-btn" id="recheck">Re-check now</button><button class="action-btn" id="signout" hidden>Sign out on this device</button></div>
+	</div>
+	<div class="dash-card">
+		<div class="dash-card-header"><strong>Session</strong></div>
+		<p>You've been here for <strong id="session-timer" class="num" style="font-family:var(--mono);color:var(--accent)">0s</strong></p>
 	</div>
 </dialog>
-
+<dialog id="notes" aria-labelledby="d-notes">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-notes">Notes</h2>
+	<div class="dash-card">
+		<div class="dash-card-header"><strong>Quick Notepad</strong></div>
+		<p>Saved automatically on this device.</p>
+		<div class="notepad">
+			<textarea id="note" aria-label="Notes" placeholder="Type your notes here..." spellcheck="false" dir="auto"></textarea>
+			<p class="save-status" id="note-status" role="status">Ready</p>
+		</div>
+	</div>
+</dialog>
+<dialog id="todos" aria-labelledby="d-todos">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-todos">✅ Todo List</h2>
+	<div class="dash-card">
+		<div class="todo-input-row"><input class="todo-input" type="text" id="todo-input" aria-label="New task" placeholder="Add a new task..." dir="auto" enterkeyhint="done"><button class="todo-add-btn" id="todo-add">Add</button></div>
+		<ul class="todo-list" id="todo-list"></ul>
+		<p class="todo-empty" id="todo-empty">No tasks yet — add one above!</p>
+	</div>
+</dialog>
+<dialog id="weather" aria-labelledby="d-weather">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-weather">🌤️ Weather</h2>
+	<div class="dash-card">
+		<div class="dash-card-header"><strong data-out="w-place"></strong></div>
+		<div style="display:flex;align-items:center;gap:1rem;margin:0.75rem 0">
+			<span style="font-size:3rem" data-out="w-icon">🌡️</span>
+			<div><div class="big num" data-out="w-temp">--°</div><div class="note" data-out="w-desc">Fetching...</div></div>
+		</div>
+		<div class="stats num" id="w-stats"></div>
+	</div>
+	<div class="dash-card days num" id="w-days"></div>
+	<div class="actions-row"><button class="action-btn" id="w-locate">Use my location</button></div>
+	<p class="response-time center" style="margin-top:0.75rem">Powered by Open-Meteo</p>
+</dialog>
+<dialog id="house" class="wide" aria-labelledby="d-house">
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-house">🏡 3D House Model</h2>
+	<div class="dash-card" id="house-gate-card">
+		<form id="house-gate" class="house3d-gate">
+			<div class="gate-icon">🔐</div>
+			<div class="gate-title">Encrypted Content</div>
+			<p>Your password decrypts the model on this device. It's a 24 MB download.</p>
+			<div class="house3d-pw-row"><input type="password" id="house-pw" aria-label="Password" placeholder="Password" autocomplete="off"><button id="house-open">Unlock</button></div>
+			<p class="house3d-error" id="house-err" role="alert"></p>
+		</form>
+		<div id="house-loading" hidden><p id="house-status" role="status" class="center"></p><div class="bar"><i id="house-bar"></i></div></div>
+	</div>
+	<div id="house-view" hidden>
+		<div id="viewer"></div>
+		<div class="actions-row"><button class="action-btn" data-view="corner">Corner view</button><button class="action-btn" data-view="top">From above</button><button class="action-btn" id="house-full">Full screen</button></div>
+		<p class="response-time center" style="margin-top:0.75rem">Drag to orbit · Scroll or pinch to zoom · Two fingers or right-click to move</p>
+	</div>
+</dialog>
 <dialog id="about" aria-labelledby="d-about">
-	<header><h2 id="d-about">About</h2><button class="icon-btn" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-	<div class="in">
-		<p>The Ben Hota family home page. Live data comes from our own Home Assistant, and only after you sign in with your own account. Nothing about the house is stored in the page.</p>
-		<p>On a phone, use “Add to Home screen” in the browser menu to open it like an app.</p>
-		<p class="soft">On a keyboard: <b>Ctrl+K</b> searches, <b>1</b> to <b>9</b> open sections, and <b>Esc</b> closes them.</p>
-		<div class="row"><button class="btn" id="theme-btn-2">Light or dark</button></div>
-		<p class="soft num" id="visits"></p>
+	<button class="modal-close" data-close aria-label="Close">&times;</button>
+	<h2 class="modal-title" id="d-about">About</h2>
+	<div class="panel-hero"><img src="images/pic03.jpg" alt="" width="960" height="320" loading="lazy"></div>
+	<div class="dash-card">
+		<p>A personal home dashboard for the Ben Hota family — bringing all self-hosted services under one roof.</p>
+		<div class="tech-grid">
+			<div class="tech-item"><span class="tech-icon">🏠</span>Home Assistant</div>
+			<div class="tech-item"><span class="tech-icon">🖨️</span>Bambu Lab P2S</div>
+			<div class="tech-item"><span class="tech-icon">☢️</span>Geiger counter</div>
+			<div class="tech-item"><span class="tech-icon">⚡</span>GitHub Pages</div>
+		</div>
 	</div>
+	<p class="response-time center" style="margin-top:1rem">Designed with care &bull; Hosted on GitHub Pages</p>
 </dialog>
-
 <dialog id="search" aria-label="Search">
-	<div class="in">
-		<input type="search" id="search-input" aria-label="Go to" placeholder="Go to…" autocomplete="off">
-		<div id="results"></div>
-	</div>
+	<div class="cmd-input-wrap"><span class="cmd-icon">🔍</span><input class="cmd-input" id="search-input" type="text" aria-label="Go to" placeholder="Search or jump to..." autocomplete="off"></div>
+	<div class="cmd-results" id="results"></div>
 </dialog>
 
 <script src="assets/js/config.js"></script>
+<script src="assets/js/background.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/home-live.js"></script>
 <script src="assets/js/house3d.js"></script>
