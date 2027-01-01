@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>3D House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="viewer.css">
+<script src="../js/theme.js"></script>
+<script type="module" src="viewer.js"></script>
+</head>
+<body>
+<!-- Opened by assets/js/house3d.js inside the 3D House panel, which passes it the decrypted model. Nothing about the house is in this folder. -->
+<div id="stage" role="application" aria-label="3D view of the house. Drag to turn, pinch or scroll to zoom."></div>
+<nav id="tools" class="panel" aria-label="Tools">
+<button id="t-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<button id="t-sun" aria-pressed="false" aria-label="Sun and time of day" title="Sun and time of day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>
+<button id="t-measure" aria-pressed="false" aria-label="Measure a distance" title="Measure a distance"><svg viewBox="0 0 24 24"><path d="M3 16.5 16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l2.6 2.6M13 6.5l2 2"/></svg></button>
+<button id="t-north" aria-label="Turn north up" title="Turn north up"><svg id="needle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" opacity=".35"/><path d="M12 4.6 15 12H9z" fill="var(--clay)" stroke="var(--clay)"/><path d="M12 19.4 9 12h6z"/></svg></button>
+<button id="t-about" aria-pressed="false" aria-label="About this model" title="About this model"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.6v.2"/></svg></button>
+</nav>
+<div id="tags" aria-live="off"></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="dock">
+ <div id="hint" class="panel" hidden role="status"></div>
+ <div id="o-sun" class="panel opts" hidden>
+  <div class="seg" role="group" aria-label="Month"><button id="m-jun">June</button><button id="m-sep" aria-pressed="true">September</button><button id="m-dec">December</button></div>
+  <input id="hour" type="range" min="6" max="19" step="0.05" value="15.6" aria-label="Time of day"><output id="clock" for="hour">15:36</output>
+ </div>
+ <div id="o-cut" class="panel opts" hidden>
+  <div class="seg" role="group" aria-label="Direction of the cut"><button id="c-long" aria-pressed="true">Lengthwise</button><button id="c-cross" aria-pressed="false">Crosswise</button></div>
+  <input id="cut" type="range" min="0" max="1" step="0.002" value="0.876" aria-label="Position of the cut">
+ </div>
+ <div id="rooms" hidden aria-label="Go to a room"></div>
+ <div id="views" class="panel" role="group" aria-label="View"></div>
+</div>
+<div id="veil"></div>
+<section id="about" role="dialog" aria-labelledby="about-t" hidden>
+ <button id="about-x" aria-label="Close">×</button>
+ <h2 id="about-t">About this model</h2>
+ <div id="about-text"></div>
+</section>
+<div id="load"><svg viewBox="0 0 132 92" aria-hidden="true"><path d="M8 40 72 8l52 32M14 38v46h104V38M14 84h104M26 52h20v14H26zM84 50h22v14H84zM58 84V60h16v24"/></svg><p id="msg">Putting the house together</p></div>
+</body>
+</html>

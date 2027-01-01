@@ -1228,6 +1228,12 @@ dialog[open] { animation: cmdSlide 0.25s ease-out; }
 #viewer canvas { display: block; }
 #viewer:fullscreen { aspect-ratio: auto; height: 100vh; border-radius: 0; }
 
+/* Once unlocked, the house fills the screen */
+dialog.live { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; border-radius: 0; background: #161c23; overflow: hidden; }
+[data-theme="light"] dialog.live { background: #e9e5dc; }
+dialog.live > :not(.house-frame) { display: none; }
+.house-frame { display: block; width: 100%; height: 100%; border: 0; }
+
 @media (min-width: 901px) { .secondary-grid { grid-template-columns: repeat(5, 1fr); } .secondary-grid .tile-arrow { display: none; } }
 @media (max-width: 900px) { .secondary-grid .dash-tile:last-child { grid-column: 1 / -1; } }
 @media (max-width: 640px) {

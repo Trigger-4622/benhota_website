@@ -1,5 +1,6 @@
 // The encrypted 3D model of the house. The password decrypts models/house.enc in the browser.
 // The file format is the one encrypt-model.html writes: 16-byte salt, 12-byte IV, AES-256-GCM data.
+// The house itself is a bundle that assets/house/viewer.html shows. Any other GLB or OBJ model gets the simple viewer below.
 (function () {
 	'use strict';
 	var BH = window.BH, $ = BH.$, LIB = 'assets/vendor/three/';
@@ -15,9 +16,9 @@
 	var file = null;
 	async function download() {
 		if (file) return file;
-		var response = await fetch('models/house.enc');
+		var response = await fetch('models/house.enc', { cache: 'no-cache' });
 		if (!response.ok) throw new Error('The model file isn\'t on the site (error ' + response.status + ').');
-		var total = Number(response.headers.get('content-length')) || 24e6, got = 0, parts = [];
+		var total = Number(response.headers.get('content-length')) || 6e6, got = 0, parts = [];
 		for (var reader = response.body.getReader(); ;) {
 			var step = await reader.read();
 			if (step.done) break;
@@ -51,8 +52,30 @@
 		return files;
 	}
 
-	async function readModel(buffer) {
-		var files = unpack(buffer), THREE = window.THREE;
+	// The house: its decrypted files go to the viewer page, which fills the screen.
+	var frame = null;
+	async function openHouse(files) {
+		frame = document.createElement('iframe');
+		frame.className = 'house-frame';
+		frame.title = '3D model of the house';
+		frame.src = 'assets/house/viewer.html';
+		$('house').append(frame);
+		$('house').classList.add('live');
+		try {
+			await new Promise(function (ok) { frame.onload = ok; });
+			if (!frame.contentWindow.openHouse) throw new Error('3D graphics are turned off in this browser.');
+			frame.focus();
+			await frame.contentWindow.openHouse(files, function () { $('house').close(); });
+		} catch (error) {
+			frame.remove();
+			frame = null;
+			$('house').classList.remove('live');
+			throw error;
+		}
+	}
+
+	async function readModel(buffer, files) {
+		var THREE = window.THREE;
 		if (!files) {
 			var draco = new THREE.DRACOLoader();
 			draco.setDecoderPath(LIB);
@@ -166,10 +189,16 @@
 			var plain = await decrypt(data, password).catch(function () { throw new Error('That password isn\'t right.'); });
 			opened = true;
 			status('Building the house', .85);
+			var files = unpack(plain);
+			if (files && files.some(function (f) { return f.name === 'house.json.gz'; })) {
+				await openHouse(files);
+				file = null;
+				return;
+			}
 			await BH.loadScript(LIB + 'three.min.js');
 			for (var f of ['OrbitControls', 'DRACOLoader', 'GLTFLoader', 'OBJLoader', 'MTLLoader']) await BH.loadScript(LIB + f + '.js');
 			await breathe();
-			var model = await readModel(plain);
+			var model = await readModel(plain, files);
 			$('house-gate-card').hidden = true;
 			$('house-view').hidden = false;
 			build(model);
@@ -182,15 +211,19 @@
 			$('house-err').textContent = error instanceof TypeError ? 'The download didn\'t finish. Check your connection and try again.'
 				: opened ? 'The password is right, but this device couldn\'t show the model. ' + error.message : error.message;
 			if (!opened) $('house-pw').select();
+		} finally {
+			$('house-loading').hidden = true;
+			$('house-open').disabled = false;
 		}
-		$('house-loading').hidden = true;
-		$('house-open').disabled = false;
 	});
 
 	document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { look(b.dataset.view); }); });
 	if ($('viewer').requestFullscreen) $('house-full').addEventListener('click', function () { $('viewer').requestFullscreen(); });
 	else $('house-full').hidden = true;
 
-	// Start drawing again when the panel is reopened.
-	new MutationObserver(run).observe($('house'), { attributes: true, attributeFilter: ['open'] });
+	// Start drawing again when the panel is reopened, in the theme the page has by then.
+	new MutationObserver(function () {
+		run();
+		if (frame && $('house').open) { frame.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme; frame.focus(); }
+	}).observe($('house'), { attributes: true, attributeFilter: ['open'] });
 })();
